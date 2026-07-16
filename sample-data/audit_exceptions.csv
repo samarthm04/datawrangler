@@ -1,0 +1,21 @@
+exception_id,entity,category,severity,raised_by,raised_date,resolved,notes
+AE-001,HDFC Bank Ltd,Compliance,HIGH,  John Smith  ,2024-01-08,Yes,Missing KYC documentation for 3 accounts
+AE-002,  Axis Bank  ,Operational,Medium,Priya Nair,2024-01-09,No,Trade confirmation delay exceeding SLA
+AE-003,ICICI Securities,COMPLIANCE,high,Rohan Mehta,2024-01-10,YES,
+AE-004,Kotak Mahindra,Operational,LOW,  Priya Nair,2024-01-11,No,Reconciliation mismatch in overnight batch
+AE-005,SBI Capital,compliance,MEDIUM,John Smith,2024-01-12,,AML flag triggered on wire transfer
+AE-006,  Bajaj Finance  ,Compliance,High,Ananya Das,2024-01-13,yes,Regulatory filing submitted 2 days late
+AE-007,Reliance Capital,OPERATIONAL,low,Vikram Rao,2024-01-14,NO,
+AE-008,HDFC Bank Ltd,compliance,HIGH,  John Smith  ,2024-01-08,Yes,Missing KYC documentation for 3 accounts
+AE-009,Tata Capital,Compliance,medium,Sneha Iyer,2024-01-15,1,Position limit breach on derivative desk
+AE-010,  L&T Finance  ,COMPLIANCE,LOW,Rohan Mehta,2024-01-16,0,Data retention policy not enforced
+AE-011,Muthoot Finance,Operational,MEDIUM,Priya Nair,2024-01-17,,Incorrect interest accrual calculation
+AE-012,Shriram Transport,compliance,High,Ananya Das,2024-01-18,No,Customer complaint response SLA breached
+AE-013,  Bajaj Finance  ,Compliance,High,Ananya Das,2024-01-13,yes,Regulatory filing submitted 2 days late
+AE-014,Manappuram Finance,OPERATIONAL,low,Vikram Rao,2024-01-19,YES,
+AE-015,Cholamandalam Inv,compliance,MEDIUM,John Smith,2024-01-20,No,Collateral valuation report overdue
+AE-016,  IIFL Finance  ,Compliance,high,Sneha Iyer,2024-01-21,,Insider trading disclosure gap identified
+AE-017,PNB Housing,COMPLIANCE,Medium,Rohan Mehta,2024-01-22,No,Board approval missing for related party txn
+AE-018,Indiabulls Housing,operational,HIGH,  John Smith  ,2024-01-23,yes,
+AE-019,LIC Housing Finance,Compliance,MEDIUM,Ananya Das,2024-01-24,1,Stress testing results not reported on time
+AE-020,Aditya Birla Cap,OPERATIONAL,low,Vikram Rao,2024-01-25,0,

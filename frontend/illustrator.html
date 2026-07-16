@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataWrangler — Engine Illustrator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F8FAFC; --surface: #FFFFFF; --primary: #00338D;
+      --accent: #00B8F5; --amber: #F59E0B; --error: #EF4444;
+      --text: #1E293B; --text-muted: #64748B; --border: #E2E8F0; --radius: 8px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+
+    header { background: var(--primary); color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 20px; height: 52px; position: sticky; top: 0; z-index: 100; }
+    .wordmark { font-size: 1.2rem; font-weight: 700; }
+    .wordmark span { color: var(--accent); }
+    .tab-btn { background: none; border: none; color: rgba(255,255,255,.7); padding: 6px 16px; border-radius: var(--radius); cursor: pointer; font-size: 13px; }
+    .tab-btn:hover, .tab-btn.active { background: rgba(255,255,255,.15); color: #fff; }
+
+    main { max-width: 1300px; margin: 0 auto; padding: 20px 24px 40px; display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+
+    /* Left panel */
+    .left-panel { display: flex; flex-direction: column; gap: 16px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .panel__label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--text-muted); margin-bottom: 8px; }
+    select { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 14px; }
+    .math-block { font-family: 'Courier New', monospace; font-size: 12px; background: #F1F5F9; padding: 12px; border-radius: 6px; white-space: pre-wrap; line-height: 1.7; color: var(--primary); }
+    .explanation-block { font-size: 13px; line-height: 1.6; color: var(--text); }
+    .pseudo-block { font-family: 'Courier New', monospace; font-size: 12px; background: #1E293B; color: #94A3B8; padding: 14px; border-radius: 6px; white-space: pre; overflow-x: auto; line-height: 1.8; }
+    .hl-line { background: rgba(245,158,11,.25); color: #F59E0B; display: block; border-left: 3px solid var(--amber); padding-left: 6px; margin-left: -6px; }
+    .complexity-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge-c { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    .badge-c--ok { background: #D1FAE5; color: #065F46; border-color: #6EE7B7; }
+    .badge-c--no { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+
+    /* Right panel */
+    .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Dataset buttons */
+    #dataset-btn-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ds-btn { background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; cursor: pointer; font-size: 12px; font-weight: 500; }
+    .ds-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .upload-btn { background: none; border: 1px dashed var(--accent); color: var(--accent); border-radius: 20px; padding: 5px 14px; cursor: pointer; font-size: 12px; }
+    #ill-file-input { display: none; }
+
+    /* Animation controls */
+    .controls { display: flex; gap: 10px; align-items: center; }
+    .btn-anim { display: flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: var(--radius); border: none; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .btn-anim--run { background: var(--primary); color: #fff; }
+    .btn-anim--run:hover { background: #002d80; }
+    .btn-anim--reset { background: none; border: 1px solid var(--border); color: var(--text); }
+    .btn-anim--jump { background: var(--accent); color: #fff; }
+    #ill-status { font-size: 12px; color: var(--text-muted); margin-left: 8px; }
+
+    /* 3-column animation layout */
+    .anim-layout { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .anim-col__label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; padding: 3px 10px; border-radius: 4px; display: inline-block; }
+    .anim-col__label--before { background: #F1F5F9; color: var(--text-muted); }
+    .anim-col__label--live { background: #FEF3C7; color: #92400E; }
+    .anim-col__label--after { background: #D1FAE5; color: #065F46; }
+    .anim-table-wrap { overflow-y: auto; max-height: 450px; border: 1px solid var(--border); border-radius: var(--radius); }
+    table.anim-table { border-collapse: collapse; width: 100%; font-size: 11px; }
+    .anim-table th { background: var(--primary); color: #fff; padding: 6px 8px; text-align: left; position: sticky; top: 0; white-space: nowrap; }
+    .anim-table th.col-target { background: var(--accent); }
+    .anim-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .anim-table tr.row-highlight td { background: rgba(245,158,11,.15); outline: 1px solid var(--amber); }
+    .anim-table td.cell-null { color: var(--error); font-style: italic; background: #FEF2F2; }
+    .anim-table td.cell-target { background: rgba(0,184,245,.08); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">Data<span>Wrangler</span> <span style="font-weight:400;font-size:.85rem;opacity:.7">Engine Illustrator</span></div>
+  <nav style="display:flex;gap:4px;">
+    <button class="tab-btn" onclick="window.location.href='index.html'">Workbench</button>
+    <button class="tab-btn active">Illustrator</button>
+  </nav>
+  <div style="margin-left:auto;font-size:11px;opacity:.6;">KPMG Digital Lighthouse · Phase 2</div>
+</header>
+
+<main>
+
+  <!-- ── Left panel ──────────────────────────────────────────────────────────── -->
+  <div class="left-panel">
+
+    <div class="panel">
+      <div class="panel__label">Transform</div>
+      <select id="transform-select"></select>
+    </div>
+
+    <div class="panel">
+      <div class="panel__label">Formal Definition</div>
+      <pre class="math-block" id="math-panel"></pre>
+    </div>
+
+    <div class="panel">
+      <div class="panel__label">Explanation</div>
+      <p class="explanation-block" id="explanation-panel"></p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__label">Pseudocode</div>
+      <pre class="pseudo-block" id="pseudocode-panel"></pre>
+    </div>
+
+    <div class="panel">
+      <div class="panel__label">Complexity</div>
+      <div class="complexity-row" id="complexity-badges"></div>
+    </div>
+
+  </div>
+
+  <!-- ── Right panel ─────────────────────────────────────────────────────────── -->
+  <div class="right-panel">
+
+    <div class="panel">
+      <div class="panel__label">Dataset</div>
+      <div id="dataset-btn-bar"></div>
+      <div style="margin-top:8px">
+        <label class="upload-btn">
+          + Upload CSV/Excel
+          <input type="file" id="ill-file-input" accept=".csv,.xlsx,.xls">
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__label">Animation Controls</div>
+      <div class="controls">
+        <button class="btn-anim btn-anim--run" onclick="_illRun()">▶ Run Step-by-Step</button>
+        <button class="btn-anim btn-anim--reset" onclick="_illReset()">↩ Reset</button>
+        <button class="btn-anim btn-anim--jump" onclick="_illJump()">⟫ Jump to Result</button>
+        <span id="ill-status">Ready.</span>
+      </div>
+    </div>
+
+    <!-- 3-column animation table -->
+    <div class="anim-layout">
+      <div>
+        <div class="anim-col__label anim-col__label--before">Before</div>
+        <div class="anim-table-wrap">
+          <table class="anim-table"><thead><tr></tr></thead><tbody id="before-tbody"></tbody></table>
+        </div>
+      </div>
+      <div>
+        <div class="anim-col__label anim-col__label--live">Live Modified</div>
+        <div class="anim-table-wrap">
+          <table class="anim-table"><thead><tr></tr></thead><tbody id="live-tbody"></tbody></table>
+        </div>
+      </div>
+      <div>
+        <div class="anim-col__label anim-col__label--after">After</div>
+        <div class="anim-table-wrap">
+          <table class="anim-table"><thead><tr></tr></thead><tbody id="after-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="js/typeDetect.js"></script>
+<script src="js/ingest.js"></script>
+<script src="js/illustrator.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+txn_ref,fund_name,asset_class,nav,units,total_value,currency,trade_date
+TXN-3001,HDFC Equity Fund,Equity,42.85,500,21425.00,INR,2024-01-03
+TXN-3002,  Vanguard S&P 500,equity,185.20,200,37040.00,usd,2024-01-04
+TXN-3003,BlackRock Bond Fund,Fixed Income,102.50,1000,102500.00,USD,2024-01-05
+TXN-3004,SBI Blue Chip Fund,EQUITY,,750,TBD,INR,2024-01-06
+TXN-3005,iShares MSCI World,Equity,68.40,300,20520.00,Usd,2024-01-07
+TXN-3006,Axis Long Term Equity,equity,55.30,400,22120.00,INR,2024-01-08
+TXN-3007,  PIMCO Total Return,FIXED INCOME,98.75,2000,197500.00,USD,2024-01-09
+TXN-3008,Mirae Asset Emerging,Equity,72.10,600,,INR,
+TXN-3009,Franklin India Fund,EQUITY,48.90,350,17115.00,inr,2024-01-11
+TXN-3010,JP Morgan Global Bond,Fixed Income,,1500,TBD,EUR,2024-01-12
+TXN-3011,  Fidelity Contrafund,equity,145.60,250,36400.00,USD,2024-01-13
+TXN-3012,Kotak Standard Multi,EQUITY,61.20,800,48960.00,INR,2024-01-14
+TXN-3013,Templeton Global Bond,fixed income,88.45,1200,106140.00,eur,2024-01-15
+TXN-3014,ICICI Pru Value Fund,Equity,,550,21340.00,INR,
+TXN-3015,Vanguard S&P 500,equity,185.20,200,37040.00,usd,2024-01-04
+TXN-3016,Nippon India Growth,EQUITY,95.30,300,28590.00,INR,2024-01-17
+TXN-3017,  Aberdeen Asia Bond,Fixed Income,110.20,900,99180.00,Eur,2024-01-18
+TXN-3018,DSP Tax Saver Fund,equity,52.70,700,36890.00,INR,2024-01-19
+TXN-3019,iShares Core MSCI,EQUITY,,420,18900.00,gbp,2024-01-20
+TXN-3020,Invesco India Growth,Equity,67.80,480,32544.00,INR,2024-01-21
+TXN-3021,Pimco Total Return,fixed income,98.75,2000,197500.00,USD,
+TXN-3022,  HDFC Mid Cap Opp,equity,78.40,600,47040.00,INR,2024-01-23
+TXN-3023,Mirae Asset Emerging,Equity,72.10,600,,INR,
+TXN-3024,Vanguard Bond Index,FIXED INCOME,,1100,82500.00,GBP,2024-01-25
+TXN-3025,UTI Nifty Index Fund,Equity,112.30,250,28075.00,INR,2024-01-26
+TXN-3026,Templeton Global Bond,fixed income,88.45,1200,106140.00,eur,2024-01-15
+TXN-3027,  Edelweiss Balanced,EQUITY,44.60,900,40140.00,INR,2024-01-28
+TXN-3028,Fidelity Contrafund,equity,145.60,250,36400.00,USD,2024-01-13
+TXN-3029,Sundaram Mid Cap,Equity,83.20,350,29120.00,inr,2024-01-30
+TXN-3030,L&T Emerging Business,EQUITY,,280,15680.00,INR,2024-01-31

@@ -1,0 +1,15 @@
+{
+  "name": "datawrangler",
+  "version": "1.0.0",
+  "description": "AI-Powered Data Wrangling System — KPMG Digital Lighthouse",
+  "scripts": {
+    "dev": "concurrently --names \"API,WEB\" --prefix-colors \"cyan,magenta\" \"npm run backend\" \"npm run frontend\"",
+    "backend": "cd backend && uvicorn main:app --reload --port 8000",
+    "frontend": "npx http-server frontend -p 3000 --cors -o",
+    "install:py": "pip3 install -r backend/requirements.txt"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "http-server": "^14.1.1"
+  }
+}

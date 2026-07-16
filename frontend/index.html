@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataWrangler — AI-Powered Data Cleaning</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --primary: #00338D;
+      --accent: #00B8F5;
+      --llm-border: #3B82F6;
+      --error: #EF4444;
+      --warn: #F59E0B;
+      --success: #10B981;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --radius: 8px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
+
+    /* ── Header ──────────────────────────────────────────────────────── */
+    header { background: var(--primary); color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 24px; height: 52px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+    .wordmark { font-size: 1.25rem; font-weight: 700; letter-spacing: -.5px; white-space: nowrap; }
+    .wordmark span { color: var(--accent); }
+    .tab-nav { display: flex; gap: 4px; }
+    .tab-btn { background: none; border: none; color: rgba(255,255,255,.7); padding: 6px 16px; border-radius: var(--radius); cursor: pointer; font-size: 13px; transition: background .15s, color .15s; }
+    .tab-btn:hover, .tab-btn.active { background: rgba(255,255,255,.15); color: #fff; }
+    .header-kpmg { margin-left: auto; font-size: 11px; opacity: .6; white-space: nowrap; }
+
+    /* ── Main layout ─────────────────────────────────────────────────── */
+    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 120px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* ── Cards ───────────────────────────────────────────────────────── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .card__title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin-bottom: 10px; }
+
+    /* ── Upload zone ─────────────────────────────────────────────────── */
+    #upload-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px; text-align: center; transition: border-color .2s, background .2s; }
+    #upload-zone.drag-over { border-color: var(--accent); background: rgba(0,184,245,.06); }
+    #upload-zone p { color: var(--text-muted); margin-top: 6px; font-size: 13px; }
+    #upload-zone .upload-icon { font-size: 2rem; }
+    #file-input { display: block; margin: 14px auto 0; cursor: pointer; font-size: 13px; color: var(--text-muted); }
+    #file-input::file-selector-button { background: var(--primary); color: #fff; border: none; padding: 8px 22px; border-radius: var(--radius); cursor: pointer; font-size: 13px; font-weight: 600; margin-right: 10px; transition: opacity .15s; }
+    #file-input::file-selector-button:hover { opacity: .88; }
+    #file-info { font-size: 13px; color: var(--primary); font-weight: 500; margin-top: 8px; }
+
+    /* ── Quality dashboard ───────────────────────────────────────────── */
+    .quality-banner { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+    .quality-banner--warn { background: #FEF3C7; color: #92400E; }
+    .quality-banner--ok { background: #D1FAE5; color: #065F46; }
+    .pill-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill { font-size: 11px; padding: 3px 10px; border-radius: 20px; }
+    .pill--ok { background: #F0FDF4; color: var(--success); border: 1px solid #BBF7D0; }
+    .pill--warn { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
+
+    /* ── Stats bar ───────────────────────────────────────────────────── */
+    #stats-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stat-pill { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; padding: 4px 12px; border-radius: 20px; font-size: 11px; }
+
+    /* ── LLM bar ─────────────────────────────────────────────────────── */
+    .llm-bar { display: flex; gap: 8px; align-items: center; }
+    #llm-input { flex: 1; border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 14px; font-size: 14px; outline: none; transition: border-color .15s; }
+    #llm-input:focus { border-color: var(--llm-border); }
+    #llm-input:disabled { background: #F8FAFC; }
+    .mode-label { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+    .mode-label--chat { background: #E0F2FE; color: #0369A1; }
+    .mode-label--command { background: #EDE9FE; color: #5B21B6; }
+    .btn--llm-send { background: var(--primary); color: #fff; border: none; border-radius: var(--radius); padding: 9px 20px; cursor: pointer; font-weight: 600; }
+    .btn--llm-send:hover { background: #002d80; }
+    .btn--llm-send:disabled { opacity: .5; cursor: default; }
+    #llm-spinner { display: none; margin-left: 4px; }
+
+    /* ── Chat panel ──────────────────────────────────────────────────── */
+    #chat-history { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+    .chat-bubble { max-width: 80%; padding: 9px 14px; border-radius: var(--radius); font-size: 13px; line-height: 1.5; }
+    .chat-bubble--user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 2px; }
+    .chat-bubble--assistant { background: #F1F5F9; color: var(--text); align-self: flex-start; border-bottom-left-radius: 2px; }
+
+    /* ── Proposal card ───────────────────────────────────────────────── */
+    .proposal-card { border: 2px solid var(--llm-border); border-radius: var(--radius); padding: 16px; background: #EFF6FF; }
+    .proposal-card__header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .proposal-card__label { font-weight: 700; color: var(--llm-border); }
+    .proposal-card__fields { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 13px; }
+    .proposal-card__fields dt { font-weight: 600; color: var(--text-muted); }
+    .proposal-card__fields dd code { background: #E8F0FE; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+    .proposal-card__actions { margin-top: 14px; display: flex; gap: 10px; }
+
+    /* ── Badges ──────────────────────────────────────────────────────── */
+    .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; text-transform: uppercase; }
+    .badge--llm { background: #EDE9FE; color: #5B21B6; }
+    .badge--manual { background: #F0FDF4; color: #15803D; }
+
+    /* ── Manual transforms ───────────────────────────────────────────── */
+    .transform-btn-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .manual-transform-btn { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 16px; cursor: pointer; font-size: 13px; transition: background .15s; }
+    .manual-transform-btn:hover:not(:disabled) { background: #EFF6FF; border-color: var(--accent); }
+    .manual-transform-btn:disabled { opacity: .45; cursor: default; }
+    .manual-form { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #F8FAFC; border: 1px solid var(--border); border-radius: var(--radius); margin-top: 12px; }
+    .manual-form__header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .manual-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; }
+    .manual-form input, .manual-form select { border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+    .btn-icon { background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text-muted); }
+
+    /* ── Buttons ─────────────────────────────────────────────────────── */
+    .btn { padding: 8px 18px; border-radius: var(--radius); border: none; cursor: pointer; font-weight: 600; font-size: 13px; transition: opacity .15s; }
+    .btn--primary { background: var(--primary); color: #fff; }
+    .btn--primary:hover { opacity: .88; }
+    .btn--ghost { background: none; border: 1px solid var(--border); color: var(--text); }
+    .btn--ghost:hover { background: var(--bg); }
+
+    /* ── Data table ──────────────────────────────────────────────────── */
+    #data-table-wrap { overflow-x: auto; max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+    .data-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+    .data-table th { background: var(--primary); color: #fff; padding: 8px 12px; text-align: left; position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+    .data-table td { padding: 6px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .data-table tr:hover td { background: #F1F5F9; }
+    .cell--null { background: #FEF2F2 !important; color: #EF4444; font-style: italic; }
+    .cell--type-err { outline: 1px solid var(--warn); outline-offset: -1px; }
+    .type-badge { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-right: 4px; text-transform: uppercase; }
+    .type-badge--int { background: #DBEAFE; color: #1D4ED8; }
+    .type-badge--float { background: #FEF9C3; color: #854D0E; }
+    .type-badge--date { background: #FCE7F3; color: #9D174D; }
+    .type-badge--bool { background: #D1FAE5; color: #065F46; }
+    .type-badge--str { background: #F1F5F9; color: #475569; }
+    .null-badge { font-size: 9px; background: #FEE2E2; color: #B91C1C; padding: 1px 4px; border-radius: 4px; margin-left: 2px; }
+    .type-err-badge { font-size: 9px; background: #FEF3C7; color: #92400E; padding: 1px 4px; border-radius: 4px; margin-left: 2px; }
+
+    /* ── Chart strip ─────────────────────────────────────────────────── */
+    #chart-strip { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+    .chart-card { flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+    .chart-title { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+    .no-charts-msg { color: var(--text-muted); font-size: 13px; }
+
+    /* ── Transform log ───────────────────────────────────────────────── */
+    .log-list { list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
+    .log-entry { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg); border-radius: 6px; flex-wrap: wrap; font-size: 12px; }
+    .log-transform { font-weight: 700; color: var(--primary); }
+    .log-col { color: var(--text-muted); }
+    .log-time { margin-left: auto; color: var(--text-muted); }
+    .log-ts { color: var(--text-muted); }
+    .log-rationale { width: 100%; color: var(--text-muted); font-style: italic; font-size: 11px; }
+    .log-diff { font-size: 11px; }
+    .log-diff--neg { color: var(--error); }
+    .log-diff--pos { color: var(--success); }
+    .log-empty { color: var(--text-muted); padding: 8px; }
+    .log-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+    /* ── Collapsible ─────────────────────────────────────────────────── */
+    details > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-muted); list-style: none; padding: 4px 0; }
+    details > summary::before { content: '▶ '; font-size: 10px; }
+    details[open] > summary::before { content: '▼ '; }
+
+    /* ── Footer ──────────────────────────────────────────────────────── */
+    .sticky-footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 10px 24px; display: flex; gap: 10px; align-items: center; z-index: 50; box-shadow: 0 -2px 8px rgba(0,0,0,.06); }
+    #status-bar { flex: 1; font-size: 12px; color: var(--text-muted); }
+    #status-bar.status-bar--error { color: var(--error); }
+
+    /* ── AI Suggestions ─────────────────────────────────────────────── */
+    .suggestion-strip { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .suggestion-strip__label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin-bottom: 6px; }
+    .suggestion-chip { display: block; width: 100%; text-align: left; background: #F0F9FF; border: 1px solid #BAE6FD; color: #0369A1; padding: 6px 12px; border-radius: var(--radius); cursor: pointer; font-size: 11px; margin-top: 5px; transition: background .15s; white-space: normal; font-family: inherit; }
+    .suggestion-chip:hover { background: #E0F2FE; border-color: #7DD3FC; }
+    .suggestion-chip__transform { font-weight: 700; margin-right: 4px; }
+    .suggestions-loading { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+
+    /* ── Snapshot history ────────────────────────────────────────────── */
+    #snapshot-history { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .snapshot-panel { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .snapshot-header { background: var(--primary); color: #fff; font-size: 12px; font-weight: 600; padding: 7px 14px; }
+    .snapshot-table-wrap { overflow-x: auto; max-height: 280px; overflow-y: auto; }
+    .row--changed td { background: #FFFBEB !important; }
+    .cell--patched { background: #FEF9C3 !important; outline: 2px solid #F59E0B; outline-offset: -2px; font-weight: 600; }
+    .wrangled-badge { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--success); }
+
+    /* ── Section label ───────────────────────────────────────────────── */
+    .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="wordmark">Data<span>Wrangler</span></div>
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="window.location.href='index.html'">Workbench</button>
+    <button class="tab-btn" onclick="window.location.href='illustrator.html'">Illustrator</button>
+  </nav>
+  <div class="header-kpmg">KPMG Digital Lighthouse · Phase 2</div>
+</header>
+
+<!-- ── Main ────────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- 1. File upload -->
+  <div class="card">
+    <div class="section-label">Dataset</div>
+    <div id="upload-zone">
+      <div class="upload-icon">📂</div>
+      <strong>Drop a file here</strong>
+      <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json">
+      <p>CSV · XLSX · XLS · JSON</p>
+    </div>
+    <div id="file-info"></div>
+  </div>
+
+  <!-- 2. Quality dashboard -->
+  <div class="card">
+    <div class="section-label">Data Quality</div>
+    <div id="quality-dashboard"><p style="color:var(--text-muted);font-size:13px">Load a file to see quality metrics.</p></div>
+  </div>
+
+  <!-- 3. Stats pills -->
+  <div class="card">
+    <div class="section-label">Summary Statistics</div>
+    <div id="stats-bar"><p style="color:var(--text-muted);font-size:13px">—</p></div>
+  </div>
+
+  <!-- 4. LLM bar + chat + proposal card -->
+  <div class="card">
+    <div class="section-label">AI Assistant</div>
+    <div class="llm-bar">
+      <input type="text" id="llm-input" placeholder="Ask a question or give a cleaning instruction…" autocomplete="off">
+      <span class="mode-label mode-label--chat" id="llm-mode-label">Chat</span>
+      <button class="btn--llm-send" id="llm-send">Send</button>
+      <span id="llm-spinner">⏳</span>
+    </div>
+    <details open style="margin-top:12px">
+      <summary>Chat history</summary>
+      <div id="chat-history" style="margin-top:8px"></div>
+    </details>
+    <div id="proposal-card-container" style="margin-top:12px"></div>
+  </div>
+
+  <!-- 5. Manual transforms -->
+  <div class="card">
+    <div class="section-label">Manual Transforms</div>
+    <div class="transform-btn-grid">
+      <button class="manual-transform-btn" data-transform="fillNulls">Fill Nulls</button>
+      <button class="manual-transform-btn" data-transform="dropNullRows">Drop Null Rows</button>
+      <button class="manual-transform-btn" data-transform="deduplicate">Deduplicate</button>
+      <button class="manual-transform-btn" data-transform="filterRows">Filter Rows</button>
+      <button class="manual-transform-btn" data-transform="renameColumn">Rename Column</button>
+      <button class="manual-transform-btn" data-transform="trimWhitespace">Trim Whitespace</button>
+      <button class="manual-transform-btn" data-transform="normaliseCase">Normalise Case</button>
+      <button class="manual-transform-btn" data-transform="typeCast">Type Cast</button>
+    </div>
+    <div id="manual-form-container"></div>
+  </div>
+
+  <!-- 6. Live table -->
+  <div class="card">
+    <div class="section-label">Live Data (first 100 rows)</div>
+    <div id="data-table-wrap"><p style="color:var(--text-muted);font-size:13px;padding:8px">Load a file to see data.</p></div>
+  </div>
+
+  <!-- 7. Auto-chart strip -->
+  <div class="card">
+    <div class="section-label">Auto-Charts (numeric columns)</div>
+    <div id="chart-strip"><p class="no-charts-msg">Load a file to see charts.</p></div>
+  </div>
+
+  <!-- 8. Transform log -->
+  <div class="card">
+    <details>
+      <summary>Transform Log</summary>
+      <ul id="transform-log-list" class="log-list" style="margin-top:10px">
+        <li class="log-empty">No transforms applied yet.</li>
+      </ul>
+      <div class="log-actions">
+        <button class="btn btn--ghost" id="btn-export-log">Export Audit Trail JSON</button>
+        <button class="btn btn--ghost" id="btn-export-recipe">Export Wrangling Recipe</button>
+      </div>
+    </details>
+  </div>
+
+</main>
+
+<!-- ── Sticky footer ────────────────────────────────────────────────────────── -->
+<footer class="sticky-footer">
+  <span id="status-bar">Ready. Load a dataset to begin.</span>
+  <button class="btn btn--ghost" id="btn-undo" disabled>↩ Undo</button>
+  <button class="btn btn--ghost" id="btn-export-csv">Export CSV</button>
+  <button class="btn btn--primary" id="btn-export-json">Export Bundle JSON</button>
+</footer>
+
+<!-- ── CDN libraries (at bottom so they never block page render) ─────────── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+
+<!-- ── JS modules ───────────────────────────────────────────────────────────── -->
+<script src="js/typeDetect.js?v=10"></script>
+<script src="js/ingest.js?v=10"></script>
+<script src="js/transforms.js?v=10"></script>
+<script src="js/quality.js?v=10"></script>
+<script src="js/charts.js?v=10"></script>
+<script src="js/log.js?v=10"></script>
+<script src="js/llm.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
+
+<!-- ── File upload wiring ────────────────────────────────────────────────── -->
+<!-- Runs after all module scripts. Parses the file here, then fires a custom
+     event that app.js catches — no shared globals needed. -->
+<script>
+(function () {
+  var input = document.getElementById('file-input');
+  var zone  = document.getElementById('upload-zone');
+  var info  = document.getElementById('file-info');
+
+  function setInfo(msg, color) {
+    if (info) { info.textContent = msg; info.style.color = color || '#64748B'; }
+  }
+
+  function processFile(file) {
+    if (!file) return;
+    var DW = window.DataWrangler;
+    if (!DW || typeof DW.handleFile !== 'function') {
+      setInfo('Error: ingest module failed to load. Check the browser console.', '#EF4444');
+      console.error('[DW upload] window.DataWrangler.handleFile not available. DW =', DW);
+      return;
+    }
+    setInfo('Reading "' + file.name + '"…');
+    DW.handleFile(file)
+      .then(function (result) {
+        setInfo('Parsed ' + result.rowCount + ' rows — building view…');
+        document.dispatchEvent(new CustomEvent('dw:fileloaded', {
+          detail: { result: result, filename: file.name }
+        }));
+      })
+      .catch(function (err) {
+        console.error('[DW upload] parse error:', err);
+        setInfo('Error: ' + err.message, '#EF4444');
+      });
+  }
+
+  if (input) {
+    input.addEventListener('change', function () {
+      processFile(this.files[0]);
+      this.value = '';
+    });
+  } else {
+    console.error('[DW upload] #file-input not found in DOM');
+  }
+
+  if (zone) {
+    zone.addEventListener('dragover',  function (e) { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', function (e) { if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over'); });
+    zone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      processFile(e.dataTransfer && e.dataTransfer.files[0]);
+    });
+  }
+}());
+</script>
+</body>
+</html>
